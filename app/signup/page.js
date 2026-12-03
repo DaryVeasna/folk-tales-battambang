@@ -4,24 +4,23 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
+import { useApp } from "../../components/Providers";
 
 export default function SignupPage() {
   const router = useRouter();
+  const { t } = useApp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setError("");
+    setError(false);
     const supabase = createClient();
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
+    const { error } = await supabase.auth.signUp({ email, password });
     if (error) {
       console.error("signup error:", error.message);
-      setError("Could not create account. Try a different email or a longer password.");
+      setError(true);
       return;
     }
     router.push("/");
@@ -30,11 +29,11 @@ export default function SignupPage() {
 
   return (
     <main className="form-wrap">
-      <h1 className="form-title">Sign up</h1>
+      <h1 className="form-title">{t("signup")}</h1>
       <form onSubmit={handleSubmit} className="auth-form">
         <input
           type="email"
-          placeholder="Email"
+          placeholder={t("email")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -42,21 +41,21 @@ export default function SignupPage() {
         />
         <input
           type="password"
-          placeholder="Password"
+          placeholder={t("password")}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
           className="field-input"
         />
-        {error && <p className="field-error">{error}</p>}
+        {error && <p className="field-error">{t("errSignup")}</p>}
         <button type="submit" className="btn-primary">
-          Sign up
+          {t("signup")}
         </button>
       </form>
       <p className="form-hint-line">
-        Have an account?{" "}
+        {t("haveAccount")}{" "}
         <Link href="/login" className="text-link">
-          Log in
+          {t("login")}
         </Link>
       </p>
     </main>

@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useApp } from "./Providers";
 import { createClient } from "../lib/supabase/client";
 
 export default function DeleteButton({ id }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const router = useRouter();
+  const { t } = useApp();
 
   const handleDelete = async () => {
-    if (!window.confirm("Delete this entry? This can't be undone.")) return;
+    if (!window.confirm(t("confirmDelete"))) return;
 
     setBusy(true);
     setMessage("");
@@ -25,7 +27,7 @@ export default function DeleteButton({ id }) {
 
     if (error || !rows || rows.length === 0) {
       console.error(error ?? "Delete removed 0 rows (RLS refused?)");
-      setMessage("That change wasn't saved");
+      setMessage(t("thatChangeWasntSaved"));
       setBusy(false);
       return;
     }
@@ -37,7 +39,7 @@ export default function DeleteButton({ id }) {
   return (
     <>
       <button onClick={handleDelete} disabled={busy} className="btn-danger">
-        {busy ? "Deleting…" : "Delete"}
+        {busy ? t("deleting") : t("delete")}
       </button>
       {message && <p className="field-error">{message}</p>}
     </>

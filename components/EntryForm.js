@@ -4,13 +4,22 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "../lib/supabase/client";
+import { useApp } from "./Providers";
 
-const TEXT_FIELDS = [
-  { name: "title", label: "Title", max: 100 },
-  { name: "description", label: "Description", max: 500, multiline: true },
-  { name: "contributor", label: "Contributor", max: 50 },
-  { name: "place", label: "Place", max: 50 },
-  { name: "year", label: "Year" },
+const TEXT_FIELDS_EN = [
+  { name: "title", labelKey: "fieldTitle", max: 100, optional: true },
+  { name: "description", labelKey: "fieldDescEn", max: 500, multiline: true, optional: true },
+  { name: "contributor", labelKey: "contributor", max: 50 },
+  { name: "place", labelKey: "place", max: 50 },
+  { name: "year", labelKey: "fieldYear" },
+];
+
+const TEXT_FIELDS_KM = [
+  { name: "title_km", labelKey: "fieldTitleKm", max: 100 },
+  { name: "khmer", labelKey: "fieldKhmer", max: 500, multiline: true },
+  { name: "contributor_km", labelKey: "contributor", max: 50 },
+  { name: "place_km", labelKey: "place", max: 50 },
+  { name: "year", labelKey: "fieldYear" },
 ];
 
 // the extension comes from the checked file type, never from the file's own name
@@ -23,25 +32,25 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 function validateText(field, value) {
   const text = typeof value === "string" ? value.trim() : "";
-  if (text === "") return `${field.label} is required`;
+  if (text === "") return field.optional ? null : t("errRequired");
   if (field.max && text.length > field.max) {
-    return `Must be ${field.max} characters or fewer`;
+    return t("errMax", { n: field.max });
   }
   if (field.name === "year") {
-    if (!/^\d{4}$/.test(text)) return "Year must be exactly 4 digits";
+    if (!/^\d{4}$/.test(text)) return t("errYear4");
     const num = parseInt(text, 10);
     const thisYear = new Date().getFullYear();
     if (num < 1900 || num > thisYear) {
-      return `Year must be between 1900 and ${thisYear}`;
+      return t("errYearRange", { min: 1900, max: thisYear });
     }
   }
   return null;
 }
 
 function validatePhoto(file, required) {
-  if (!file) return required ? "Photo is required" : null;
-  if (!EXTENSIONS[file.type]) return "Photo must be JPEG, PNG, or WebP";
-  if (file.size > MAX_FILE_SIZE) return "Photo must be 5 MB or smaller";
+  if (!file) return required ? t("errPhotoRequired") : null;
+  if (!EXTENSIONS[file.type]) return t("errPhotoType");
+  if (file.size > MAX_FILE_SIZE) return t("errPhotoSize");
   return null;
 }
 
@@ -50,9 +59,13 @@ export default function EntryForm({ entry = null }) {
 
   const [formData, setFormData] = useState({
     title: entry?.title ?? "",
+    title_km: entry?.title_km ?? "",
     description: entry?.description ?? "",
+    khmer: entry?.khmer ?? "",
     contributor: entry?.contributor ?? "",
+    contributor_km: entry?.contributor_km ?? "",
     place: entry?.place ?? "",
+    place_km: entry?.place_km ?? "",
     year: entry?.year ?? "",
     photo: null,
   });
@@ -62,6 +75,34 @@ export default function EntryForm({ entry = null }) {
   const [submitted, setSubmitted] = useState(false);
   const [user, setUser] = useState(undefined); // undefined = checking, null = logged out
   const router = useRouter();
+  const { t, lang } = useApp();
+  const [selectedFileName, setSelectedFileName] = useState("");
+
+  // Only show fields for the language the user is currently viewing
+  const fields = lang === "km" ? TEXT_FIELDS_KM : TEXT_FIELDS_EN;
+
+  // When switching language, clear the other language's fields so stale data
+  // isn't accidentally submitted with the entry
+  useEffect(() => {
+    setFormData((prev) => {
+      if (lang === "km") {
+        return {
+          ...prev,
+          title: "",
+          description: "",
+          contributor: "",
+          place: "",
+        };
+      }
+      return {
+        ...prev,
+        title_km: "",
+        khmer: "",
+        contributor_km: "",
+        place_km: "",
+      };
+    });
+  }, [lang]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -77,6 +118,9 @@ export default function EntryForm({ entry = null }) {
       [name]: type === "file" ? files?.[0] || null : value,
     }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
+    if (type === "file") {
+      setSelectedFileName(files?.[0]?.name ?? "");
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -85,7 +129,7 @@ export default function EntryForm({ entry = null }) {
 
     // 1. validate everything before anything is sent
     const newErrors = {};
-    for (const field of TEXT_FIELDS) {
+    for (const field of fields) {
       const message = validateText(field, formData[field.name]);
       if (message) newErrors[field.name] = message;
     }
@@ -104,7 +148,7 @@ export default function EntryForm({ entry = null }) {
       const { data: userData, error: userError } = await supabase.auth.getUser();
       if (userError || !userData.user) {
         console.error(userError);
-        setFormError("Your session expired. Please log in again.");
+        setFormError(t("errSession"));
         return;
       }
       const userId = userData.user.id;
@@ -119,18 +163,25 @@ export default function EntryForm({ entry = null }) {
           .upload(path, file, { contentType: file.type });
         if (uploadError) {
           console.error(uploadError);
-          setFormError("The photo couldn't be uploaded. Check the file and try again.");
+          setFormError(t("errUpload"));
           return;
         }
         uploadedPath = path;
         photoUrl = supabase.storage.from("photos").getPublicUrl(path).data.publicUrl;
       }
 
+      // Only save the fields for the language the user is viewing;
+      // the other language's columns are stored empty.
+      const isKm = lang === "km";
       const values = {
-        title: formData.title.trim(),
-        description: formData.description.trim(),
-        contributor: formData.contributor.trim(),
-        place: formData.place.trim(),
+        title: isKm ? "" : formData.title.trim(),
+        title_km: isKm ? formData.title_km.trim() : "",
+        description: isKm ? "" : formData.description.trim(),
+        khmer: isKm ? formData.khmer.trim() : "",
+        contributor: isKm ? "" : formData.contributor.trim(),
+        contributor_km: isKm ? formData.contributor_km.trim() : "",
+        place: isKm ? "" : formData.place.trim(),
+        place_km: isKm ? formData.place_km.trim() : "",
         year: formData.year.trim(),
         photo: photoUrl,
       };
@@ -149,7 +200,7 @@ export default function EntryForm({ entry = null }) {
         if (updateError || !rows || rows.length === 0) {
           console.error(updateError ?? "Update changed 0 rows (RLS refused?)");
           if (uploadedPath) await supabase.storage.from("photos").remove([uploadedPath]);
-          setFormError("That change wasn't saved");
+          setFormError(t("thatChangeWasntSaved"));
           return;
         }
         router.push(`/entries/${entry.id}`);
@@ -164,14 +215,14 @@ export default function EntryForm({ entry = null }) {
         if (insertError || !row) {
           console.error(insertError);
           if (uploadedPath) await supabase.storage.from("photos").remove([uploadedPath]);
-          setFormError("Your entry couldn't be saved. Please try again.");
+          setFormError(t("errEntryNotSaved"));
           return;
         }
         router.push(`/entries/${row.id}`);
       }
     } catch (err) {
       console.error(err);
-      setFormError("Something went wrong. Please try again.");
+      setFormError(t("errGeneric"));
     } finally {
       setIsSubmitting(false);
     }
@@ -180,7 +231,7 @@ export default function EntryForm({ entry = null }) {
   if (user === undefined) {
     return (
       <main className="form-wrap wide">
-        <p className="form-subtitle">Loading…</p>
+        <p className="form-subtitle">{t("quizLoading")}</p>
       </main>
     );
   }
@@ -189,9 +240,11 @@ export default function EntryForm({ entry = null }) {
     return (
       <main className="form-wrap wide">
         <div className="prompt-card">
-          <p>You need to be logged in to {isEdit ? "edit" : "contribute"} an entry.</p>
+          <p>
+            {t("needLoginContribute")}
+          </p>
           <Link href="/login" className="text-link">
-            Log in
+            {t("login")}
           </Link>
         </div>
       </main>
@@ -201,10 +254,10 @@ export default function EntryForm({ entry = null }) {
   if (submitted) {
     return (
       <main className="form-wrap wide">
-        <p className="form-subtitle">Contribution is processing, one moment...</p>
+        <p className="form-subtitle">{t("processing")}</p>
         <p>
           <Link href="/my-entries" className="text-link">
-            View my entries
+            {t("viewMyEntries")}
           </Link>
         </p>
       </main>
@@ -213,18 +266,18 @@ export default function EntryForm({ entry = null }) {
 
   return (
     <main className="form-wrap wide">
-      <h1 className="form-title">{isEdit ? "Edit entry" : "Contribute an entry"}</h1>
+      <h1 className="form-title">{isEdit ? t("formTitleEdit") : t("formTitleNew")}</h1>
       <p className="form-subtitle">
-        {isEdit ? "Update this entry." : "Add a Khmer slang entry to the archive."}
+        {isEdit ? t("formSubEdit") : t("formSubNew")}
       </p>
 
       <form className="entry-form" onSubmit={handleSubmit} noValidate>
-        {TEXT_FIELDS.map((field) => {
+        {fields.map((field) => {
           const Tag = field.multiline ? "textarea" : "input";
           return (
             <div key={field.name} className="field">
               <label htmlFor={field.name} className="field-label">
-                {field.label}
+                {t(field.labelKey)}
               </label>
               <Tag
                 id={field.name}
@@ -241,11 +294,11 @@ export default function EntryForm({ entry = null }) {
 
         <div className="field">
           <label htmlFor="photo" className="field-label">
-            Photo
+            {t("fieldPhoto")}
           </label>
           {isEdit && (
             <p className="field-hint">
-              Optional. Leave empty to keep the current photo.
+              {t("photoHintEdit")}
             </p>
           )}
           <input
@@ -262,9 +315,11 @@ export default function EntryForm({ entry = null }) {
         {formError && <p className="field-error">{formError}</p>}
 
         <button type="submit" disabled={isSubmitting} className="btn-primary">
-          {isSubmitting ? "Saving…" : isEdit ? "Save changes" : "Submit entry"}
+          {isSubmitting ? t("saving") : isEdit ? t("saveChanges") : t("submitEntry")}
         </button>
       </form>
     </main>
   );
 }
+
+

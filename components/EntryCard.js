@@ -1,15 +1,32 @@
+"use client";
+
+import { useApp } from "./Providers";
+
 export default function EntryCard({
   title,
+  titleKm,
+  khmer, // Khmer description
   description,
   contributor,
+  contributorKm,
   place,
+  placeKm,
   photo,
   accent = "var(--yellow)",
   variant = "summary", // "summary" = list card, "detail" = opened entry
   status = null, // "pending" | "published" | "returned" (optional)
-  statusLabel = null, // the words shown in the pill (optional)
 }) {
+  const { t, lang } = useApp();
   const isDetail = variant === "detail";
+  const statusLabel = status ? t(`status_${status}`) : null;
+
+  // In Khmer mode each field shows its Khmer version, falling back to English if it's empty
+  const km = lang === "km";
+  const shownTitle = lang === 'km' && titleKm ? titleKm : (title || titleKm);
+  const text = lang === "km" && khmer ? khmer : (description || khmer);
+  const shownDescription = km && khmer ? khmer : description;
+  const shownContributor = km && contributorKm ? contributorKm : contributor;
+  const shownPlace = km && placeKm ? placeKm : place;
 
   const styles = {
     card: {
@@ -17,6 +34,7 @@ export default function EntryCard({
       backgroundColor: "var(--surface)",
       border: "3px solid var(--surface-border)",
       borderRadius: 40,
+      overflow: "hidden",
       boxShadow: `0 8px 0 ${accent}`,
       color: "var(--text)",
     },
@@ -24,9 +42,11 @@ export default function EntryCard({
       display: "block",
       width: "100%",
       aspectRatio: "2 / 1",
-      objectFit: "cover",
-      borderRadius: 28,
-      backgroundColor: "var(--placeholder)",
+      objectFit: "contain",
+      objectPosition: "center",
+      borderRadius: 32,
+      overflow: "hidden",
+      backgroundColor: "var(--surface)",
     },
     label: {
       fontSize: 18,
@@ -54,7 +74,7 @@ export default function EntryCard({
 
   // Real photo if there is one, otherwise the gray placeholder block
   const media = photo ? (
-    <img src={photo} alt={title} loading="lazy" style={styles.media} />
+    <img src={photo} alt={shownTitle} loading="lazy" style={styles.media} />
   ) : (
     <div style={styles.media} aria-hidden="true" />
   );
@@ -63,10 +83,10 @@ export default function EntryCard({
     return (
       <div style={styles.card}>
         <div style={{ marginBottom: 20 }}>{media}</div>
-        <p style={styles.label}>Slang</p>
-        <p style={styles.title}>{title}</p>
+        <p style={styles.label}>{t("slang")}</p>
+        <p style={styles.title}>{shownTitle}</p>
         <div style={styles.viewRow}>
-          <span className="view-detail">view detail</span>
+          <span className="view-detail">{t("viewDetail")}</span>
           {statusLabel && (
             <span className={`status-pill status-${status}`}>{statusLabel}</span>
           )}
@@ -77,17 +97,17 @@ export default function EntryCard({
 
   return (
     <div style={styles.card}>
-      <p style={styles.label}>Slang</p>
-      <p style={styles.title}>{title}</p>
+      <p style={styles.label}>{t("slang")}</p>
+      <p style={styles.title}>{shownTitle}</p>
 
-      <p style={styles.label}>Description</p>
-      <p style={styles.value}>{description}</p>
+      <p style={styles.label}>{t("description")}</p>
+      <p style={styles.value}>{shownDescription}</p>
 
-      <p style={styles.label}>Contributor</p>
-      <p style={styles.value}>{contributor}</p>
+      <p style={styles.label}>{t("contributor")}</p>
+      <p style={styles.value}>{shownContributor}</p>
 
-      <p style={styles.label}>Place</p>
-      <p style={styles.value}>{place}</p>
+      <p style={styles.label}>{t("place")}</p>
+      <p style={styles.value}>{shownPlace}</p>
 
       <div style={{ marginTop: 8 }}>{media}</div>
     </div>

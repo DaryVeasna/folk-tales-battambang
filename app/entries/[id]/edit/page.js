@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import T from "../../../../components/T";
 import EntryForm from "../../../../components/EntryForm";
 import { createClient } from "../../../../lib/supabase/server";
 
@@ -21,8 +22,8 @@ export default async function EditPage({ params }) {
   if (!isOwner) {
     return (
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "80px 24px" }}>
-        <p>You can only edit entries you added.</p>
-        <Link href={`/entries/${id}`}>← Back to the entry</Link>
+        <p><T k="canOnlyEditOwnEntries" /></p>
+        <Link href={`/entries/${id}`}><T k="backToEntry" /></Link>
       </div>
     );
   }

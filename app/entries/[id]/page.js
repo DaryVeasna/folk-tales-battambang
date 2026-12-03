@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import EntryCard from "../../../components/EntryCard";
 import DeleteButton from "../../../components/DeleteButton";
+import T from "../../../components/T";
 import { createClient } from "../../../lib/supabase/server";
 
 const styles = {
@@ -41,22 +42,26 @@ export default async function Page({ params }) {
   return (
     <div style={styles.wrap}>
       <Link href="/" className="back-link">
-        ← Back
+        <T k="back" />
       </Link>
       <div style={styles.cardGap}>
         <EntryCard
           variant="detail"
           title={entry.title}
+          titleKm={entry.title_km}
+          khmer={entry.khmer}
           description={entry.description}
           contributor={entry.contributor}
+          contributorKm={entry.contributor_km}
           place={entry.place}
+          placeKm={entry.place_km}
           photo={entry.photo}
         />
       </div>
       {isOwner && (
         <div style={styles.actions}>
           <Link href={`/entries/${entry.id}/edit`} style={styles.editLink}>
-            Edit
+            <T k="edit" />
           </Link>
           <DeleteButton id={entry.id} />
         </div>

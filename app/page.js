@@ -1,7 +1,7 @@
 import Hero from '../components/Hero';
-import FeatureCards from '../components/FeatureCards';
+import PhraseCarousel from '../components/PhraseCarousel';
 import EntryList from '../components/EntryList';
-import { createClient } from '../lib/supabase/server'; // use the exact path/name from your old page.js
+import { createClient } from '../lib/supabase/server';
 
 export default async function Home() {
   const supabase = await createClient();
@@ -17,7 +17,7 @@ export default async function Home() {
   return (
     <>
       <Hero />
-      <FeatureCards />
+      <PhraseCarousel />
       <section id="entries" className="entries">
         <EntryList entries={entries} />
       </section>

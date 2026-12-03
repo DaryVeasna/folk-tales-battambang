@@ -3,11 +3,13 @@
 import { useRef, useState } from "react";
 import EntryCard from "./EntryCard";
 import Link from "next/link";
+import { useApp } from "./Providers";
 
 const accents = ["var(--yellow)", "var(--orange)", "var(--pink)"];
 const PER_PAGE = 6;
 
 export default function EntryList({ entries }) {
+  const { t } = useApp();
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const topRef = useRef(null);
@@ -17,10 +19,16 @@ export default function EntryList({ entries }) {
   const filtered =
     q === ""
       ? entries
-      : entries.filter(
-          (entry) =>
-            entry.title.toLowerCase().includes(q) ||
-            entry.description.toLowerCase().includes(q)
+      : entries.filter((entry) =>
+          [
+            entry.title,
+            entry.title_km,
+            entry.description,
+            entry.khmer,
+            entry.contributor,
+          ]
+            .filter(Boolean)
+            .some((field) => field.toLowerCase().includes(q))
         );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
@@ -52,8 +60,8 @@ export default function EntryList({ entries }) {
         <input
           type="text"
           className="search-input"
-          placeholder="Search a word"
-          aria-label="Search a word"
+          placeholder={t("searchPlaceholder")}
+          aria-label={t("searchPlaceholder")}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -63,7 +71,7 @@ export default function EntryList({ entries }) {
       </div>
 
       {filtered.length === 0 ? (
-        <p style={styles.empty}>No results found</p>
+        <p style={styles.empty}>{t("noResults")}</p>
       ) : (
         <>
           <div className="entry-grid">
@@ -72,9 +80,13 @@ export default function EntryList({ entries }) {
                 <Link href={`/entries/${entry.id}`} className="entry-link">
                   <EntryCard
                     title={entry.title}
+                    titleKm={entry.title_km}
+                    khmer={entry.khmer}
                     description={entry.description}
                     contributor={entry.contributor}
+                    contributorKm={entry.contributor_km}
                     place={entry.place}
+                    placeKm={entry.place_km}
                     photo={entry.photo}
                     accent={accents[(start + i) % 3]}
                   />
@@ -90,7 +102,7 @@ export default function EntryList({ entries }) {
                 onClick={() => goTo(current - 1)}
                 disabled={current === 1}
               >
-                ← Prev
+                {t("prev")}
               </button>
 
               {Array.from({ length: totalPages }, (_, n) => n + 1).map((n) => (
@@ -109,7 +121,7 @@ export default function EntryList({ entries }) {
                 onClick={() => goTo(current + 1)}
                 disabled={current === totalPages}
               >
-                Next →
+                {t("next")}
               </button>
             </nav>
           )}

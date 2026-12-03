@@ -1,9 +1,6 @@
 import { createClient } from "../../lib/supabase/server";
 import ReviewList from "../../components/ReviewList";
-
-// Your words (Part 1, question 5 and question 3). Edit these.
-const NOT_REVIEWER_MESSAGE = "Only reviewers can open this page.";
-const LOAD_FAILED_MESSAGE = "Oops, technical issue...Try again later";
+import Tr from "../../components/T";
 
 export default async function ReviewPage() {
   const supabase = await createClient();
@@ -14,7 +11,7 @@ export default async function ReviewPage() {
   if (isReviewer !== true) {
     return (
       <main className="form-wrap">
-        <p className="form-subtitle">{NOT_REVIEWER_MESSAGE}</p>
+        <p className="form-subtitle"><Tr k="reviewNotReviewer" /></p>
       </main>
     );
   }
@@ -29,14 +26,14 @@ export default async function ReviewPage() {
     console.error(error);
     return (
       <main className="form-wrap">
-        <p className="form-subtitle">{LOAD_FAILED_MESSAGE}</p>
+        <p className="form-subtitle"><Tr k="reviewLoadFailed" /></p>
       </main>
     );
   }
 
   return (
     <div className="review-wrap">
-      <h1 className="form-title">Review queue</h1>
+      <h1 className="form-title"><Tr k="reviewQueue" /></h1>
       <ReviewList initialEntries={data ?? []} />
     </div>
   );

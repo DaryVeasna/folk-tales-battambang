@@ -2,26 +2,22 @@
 
 import { useState } from "react";
 import { createClient } from "../lib/supabase/client";
-
-// Your words (Part 1). Edit these.
-const PUBLISH_LABEL = "បង្ហោះ";
-const RETURN_LABEL = "បញ្ជូនទៅវិញ";
-const FAILED_MESSAGE = "Oops, technical issue...Try again later";
-const EMPTY_MESSAGE = "No entries waiting for review.";
-
-// fixed locale and time zone so the server and browser print the same text
-function formatDate(value) {
-  return new Date(value).toLocaleString("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Phnom_Penh",
-  });
-}
+import { useApp } from "./Providers";
 
 export default function ReviewList({ initialEntries }) {
+  const { t, lang } = useApp();
   const [entries, setEntries] = useState(initialEntries);
   const [busyId, setBusyId] = useState(null);
   const [failed, setFailed] = useState({}); // { [entryId]: true }
+
+  // fixed time zone so the server and browser print the same time
+  function formatDate(value) {
+    return new Date(value).toLocaleString(lang === "km" ? "km-KH" : "en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Asia/Phnom_Penh",
+    });
+  }
 
   async function decide(id, decision) {
     if (busyId) return;
@@ -51,64 +47,68 @@ export default function ReviewList({ initialEntries }) {
   }
 
   if (entries.length === 0) {
-    return <p className="form-subtitle">{EMPTY_MESSAGE}</p>;
+    return <p className="form-subtitle">{t("reviewEmpty")}</p>;
   }
 
   return (
     <div className="review-list">
-      {entries.map((entry) => (
-        <article key={entry.id} className="review-card">
-          {entry.photo ? (
-            <img src={entry.photo} alt={entry.title} className="review-photo" />
-          ) : (
-            <div className="review-photo" aria-hidden="true" />
-          )}
+      {entries.map((entry) => {
+        const title = lang === "km" ? entry.title_km || entry.title : entry.title || entry.title_km;
+        const desc = lang === "km" ? entry.khmer || entry.description : entry.description || entry.khmer;
+        return (
+          <article key={entry.id} className="review-card">
+            {entry.photo ? (
+              <img src={entry.photo} alt={title} className="review-photo" />
+            ) : (
+              <div className="review-photo" aria-hidden="true" />
+            )}
 
-          <p className="review-label">Title</p>
-          <p className="review-title">{entry.title}</p>
+            <p className="review-label">{t("reviewTitle")}</p>
+            <p className="review-title">{title}</p>
 
-          <p className="review-label">Description</p>
-          <p className="review-value">{entry.description}</p>
+            <p className="review-label">{t("description")}</p>
+            <p className="review-value">{desc}</p>
 
-          <div className="review-meta">
-            <div>
-              <p className="review-label">Contributor</p>
-              <p className="review-value">{entry.contributor}</p>
+            <div className="review-meta">
+              <div>
+                <p className="review-label">{t("contributor")}</p>
+                <p className="review-value">{entry.contributor}</p>
+              </div>
+              <div>
+                <p className="review-label">{t("place")}</p>
+                <p className="review-value">{entry.place}</p>
+              </div>
+              <div>
+                <p className="review-label">{t("fieldYear")}</p>
+                <p className="review-value">{entry.year}</p>
+              </div>
+              <div>
+                <p className="review-label">{t("reviewSubmitted")}</p>
+                <p className="review-value">{formatDate(entry.created_at)}</p>
+              </div>
             </div>
-            <div>
-              <p className="review-label">Place</p>
-              <p className="review-value">{entry.place}</p>
-            </div>
-            <div>
-              <p className="review-label">Year</p>
-              <p className="review-value">{entry.year}</p>
-            </div>
-            <div>
-              <p className="review-label">Submitted</p>
-              <p className="review-value">{formatDate(entry.created_at)}</p>
-            </div>
-          </div>
 
-          <div className="review-actions">
-            <button
-              className="btn-primary"
-              disabled={busyId !== null}
-              onClick={() => decide(entry.id, "published")}
-            >
-              {PUBLISH_LABEL}
-            </button>
-            <button
-              className="btn-danger"
-              disabled={busyId !== null}
-              onClick={() => decide(entry.id, "returned")}
-            >
-              {RETURN_LABEL}
-            </button>
-          </div>
+            <div className="review-actions">
+              <button
+                className="btn-primary"
+                disabled={busyId !== null}
+                onClick={() => decide(entry.id, "published")}
+              >
+                {t("reviewPublish")}
+              </button>
+              <button
+                className="btn-danger"
+                disabled={busyId !== null}
+                onClick={() => decide(entry.id, "returned")}
+              >
+                {t("reviewReturn")}
+              </button>
+            </div>
 
-          {failed[entry.id] && <p className="field-error">{FAILED_MESSAGE}</p>}
-        </article>
-      ))}
+            {failed[entry.id] && <p className="field-error">{t("reviewLoadFailed")}</p>}
+          </article>
+        );
+      })}
     </div>
   );
 }

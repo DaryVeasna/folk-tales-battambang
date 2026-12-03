@@ -1,35 +1,26 @@
 'use client';
-import { useEffect, useRef } from 'react';
 import { useApp } from './Providers';
 
-// Replace `art` with <Image src="/illustrations/..." /> when your Khmer-style art is ready
-const cards = [
-  { key: 'trending',   color: 'var(--card-yellow)', art: '🔥' },
-  { key: 'fun',        color: 'var(--card-orange)', art: '🎉' },
-  { key: 'convenient', color: 'var(--card-pink)',   art: '⚡' },
+// One entry per card: translation key, background colour, picture
+// (files in /public are served from the site root, so no "/public" in the path)
+const features = [
+  { key: 'trending', color: 'var(--card-yellow)', img: '/orbs/meme1.png' },
+  { key: 'fun', color: 'var(--card-orange)', img: '/orbs/meme2.png' },
+  { key: 'convenient', color: 'var(--card-pink)', img: '/orbs/meme3.jpg' },
 ];
 
 export default function FeatureCards() {
   const { t } = useApp();
-  const ref = useRef(null);
 
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), io.unobserve(e.target))),
-      { threshold: 0.2 }
-    );
-    ref.current.querySelectorAll('.reveal').forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-
+  // No JavaScript is needed for the reveal: CSS staggers the cards using --i
   return (
-    <section className="features" ref={ref}>
-      {cards.map((c, i) => (
-        <div key={c.key} className="feature reveal" style={{ '--i': i }}>
-          <div className="feature-card" style={{ '--c': c.color }}>
-            <span className="feature-art">{c.art}</span>
+    <section className="fc-grid">
+      {features.map((f, i) => (
+        <div key={f.key} className="fc-item" style={{ '--i': i }}>
+          <div className="fc-card" style={{ '--c': f.color }}>
+            <img src={f.img} alt="" draggable="false" className="fc-img" />
           </div>
-          <span className="feature-label">{t(c.key)}</span>
+          <p className="fc-label">{t(f.key)}</p>
         </div>
       ))}
     </section>

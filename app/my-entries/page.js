@@ -1,14 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import EntryCard from "../../components/EntryCard";
+import T from "../../components/T";
 import { createClient } from "../../lib/supabase/server";
-
-// Your words for each status. Edit these three lines.
-const STATUS_LABELS = {
-  pending: "Processing...",
-  published: "Done",
-  returned: "Returned",
-};
 
 const accents = ["var(--yellow)", "var(--orange)", "var(--pink)"];
 
@@ -31,13 +25,15 @@ export default async function MyEntriesPage() {
 
   return (
     <div className="my-entries">
-      <h1 className="form-title">My entries</h1>
+      <h1 className="form-title">
+        <T k="myEntries" />
+      </h1>
 
       {entries.length === 0 ? (
         <p className="form-subtitle">
-          You haven&apos;t contributed anything yet.{" "}
+          <T k="noEntriesYet" />{" "}
           <Link href="/contribute" className="text-link">
-            Add an entry
+            <T k="addEntry" />
           </Link>
         </p>
       ) : (
@@ -47,13 +43,16 @@ export default async function MyEntriesPage() {
               <Link href={`/entries/${entry.id}`} className="entry-link">
                 <EntryCard
                   title={entry.title}
+                  titleKm={entry.title_km}
+                  khmer={entry.khmer}
                   description={entry.description}
                   contributor={entry.contributor}
+                  contributorKm={entry.contributor_km}
                   place={entry.place}
+                  placeKm={entry.place_km}
                   photo={entry.photo}
                   accent={accents[i % 3]}
                   status={entry.status}
-                  statusLabel={STATUS_LABELS[entry.status] ?? entry.status}
                 />
               </Link>
             </div>

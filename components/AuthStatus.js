@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useApp } from "./Providers";
 import { createClient } from "../lib/supabase/client";
 
 const styles = {
@@ -30,6 +31,7 @@ const styles = {
 export default function AuthStatus() {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
+  const { t } = useApp();
 
   useEffect(() => {
     const supabase = createClient();
@@ -61,20 +63,20 @@ export default function AuthStatus() {
         <>
           {/* new: link to the contribution form for logged-in users */}
           <Link href="/contribute" style={styles.link}>
-            Contribute
+            {t("contribute")}
           </Link>
           <span style={styles.email}>{user.email}</span>
           <button onClick={handleLogout} style={styles.button}>
-            Log out
+            {t("logout")}
           </button>
         </>
       ) : (
         <>
           <Link href="/login" style={styles.link}>
-            Log in
+            {t("login")}
           </Link>
           <Link href="/signup" style={styles.link}>
-            Sign up
+            {t("signup")}
           </Link>
         </>
       )}
