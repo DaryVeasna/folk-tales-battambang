@@ -11,6 +11,7 @@ export default function EntryCard({
   contributorKm,
   place,
   placeKm,
+  year, // Year (language-neutral)
   photo,
   accent = "var(--yellow)",
   variant = "summary", // "summary" = list card, "detail" = opened entry
@@ -108,6 +109,9 @@ export default function EntryCard({
 
       <p style={styles.label}>{t("place")}</p>
       <p style={styles.value}>{shownPlace}</p>
+
+      <p style={styles.label}>{t("fieldYear")}</p>
+      <p style={styles.value}>{year}</p>
 
       <div style={{ marginTop: 8 }}>{media}</div>
     </div>

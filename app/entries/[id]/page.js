@@ -55,6 +55,7 @@ export default async function Page({ params }) {
           contributorKm={entry.contributor_km}
           place={entry.place}
           placeKm={entry.place_km}
+          year={entry.year}
           photo={entry.photo}
         />
       </div>
